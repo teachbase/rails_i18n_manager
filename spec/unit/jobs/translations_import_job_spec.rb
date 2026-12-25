@@ -53,6 +53,34 @@ module RailsI18nManager
       expect(translation_app.translation_keys.sum{|x| x.translation_values.size }).to eq(prev_value_count + 3)
     end
 
+    it "inserts new translations in one statement and skips them on reimport" do
+      File.write(@filename, <<~YAML)
+        en:
+          greeting: Hello
+          empty: "  "
+        fr:
+          greeting: Bonjour
+      YAML
+      job = TranslationsImportJob.new
+      args = { translation_app_id: translation_app.id, import_file: @filename }
+      inserts = []
+      subscriber = lambda do |*args|
+        sql = args.last[:sql]
+        inserts << sql if sql.match?(/INSERT INTO .*rails_i18n_manager_translation_values/i)
+      end
+
+      ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+        job.perform(**args)
+        job.perform(**args)
+      end
+
+      expect(inserts.size).to eq(1)
+      values = translation_app.translation_keys.find_by!(key: "greeting").translation_values
+      expect(values.pluck(:locale, :translation)).to match_array([["en", "Hello"], ["fr", "Bonjour"]])
+      expect(values.map(&:updated_at)).to all(be_present)
+      expect(translation_app.translation_keys.find_by!(key: "empty").translation_values).to be_empty
+    end
+
     context "overwrite_existing" do
       it "when true it overwrites existing present values" do
         foo_value = FactoryBot.create(

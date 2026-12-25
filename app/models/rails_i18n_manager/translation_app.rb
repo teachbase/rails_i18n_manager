@@ -6,7 +6,6 @@ module RailsI18nManager
 
     before_validation :clean_additional_locales
     after_update :handle_removed_locales
-    after_update :handle_added_locales
 
     validates :name, presence: true, uniqueness: {case_sensitive: false}
     validates :default_locale, presence: true
@@ -81,27 +80,6 @@ module RailsI18nManager
           .where.not(locale: all_locales)
           .delete_all ### instead of destroy_all, use delete_all for speedup
       end
-    end
-
-    def handle_added_locales
-      ### ATTEMPTING TO JUST SKIP THIS
-
-      # ### For new locales, create TranslationValue records
-      # value_records_for_import = []
-
-      # translation_keys.includes(:translation_values).each do |key_record|
-      #   additional_locales_array.each do |locale|
-      #     val_record = key_record.translation_values.detect{|x| x.locale == locale }
-
-      #     if val_record.nil?
-      #       value_records_for_import << key_record.translation_values.new(locale: locale)
-      #     end
-      #   end
-      # end
-
-      # ### We use active_record-import for big speedup also using validate: false for more speed
-      # TranslationValue.import(value_records_for_import, validate: false)
-      # end
     end
 
   end

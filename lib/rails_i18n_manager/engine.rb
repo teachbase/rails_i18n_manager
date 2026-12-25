@@ -2,7 +2,6 @@ require 'slim'
 require 'active_sort_order'
 require 'kaminari'
 require "zip"
-require "activerecord-import"
 require "csv"
 require "easy_translate"
 
